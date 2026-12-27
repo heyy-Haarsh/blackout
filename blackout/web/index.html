@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackout</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f5b800'/%3E%3Cg fill='%23151a1f'%3E%3Ccircle cx='10' cy='10' r='4'/%3E%3Ccircle cx='22' cy='10' r='4'/%3E%3Ccircle cx='10' cy='22' r='4'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="top">
+  <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="3"/><circle cx="10" cy="10" r="4"/><circle cx="22" cy="10" r="4"/><circle cx="10" cy="22" r="4"/><circle cx="22" cy="22" r="4"/></svg>Blackout</p>
+  <nav aria-label="Main">
+    <a href="#run">Run a test</a><a href="#benchmark">Benchmark</a><a href="#results" data-live>Saved results</a><a href="#model" data-live>AI model</a>
+  </nav>
+</header>
+<aside id="recorded" class="recorded" aria-label="About this demo" hidden>This is a recorded demo. Every step comes from a real test run. To run new tests, use Blackout on a computer.</aside>
+<p id="status" class="vh" role="status"></p>
+<main id="main" tabindex="-1">
+
+<section id="view-run" class="run">
+  <form id="setup" class="setup">
+    <h2>Choose a task</h2>
+    <div id="tasks"></div>
+    <button type="button" id="own" class="plain" data-live>Test another page</button>
+    <label class="switch" id="fixed-row"><input type="checkbox" id="fixed"><span>Use the fixed version</span></label>
+    <fieldset><legend>How the agent moves</legend>
+      <div class="pair">
+        <label><input type="radio" name="profile" value="keyboard" checked><span>Keyboard only</span></label>
+        <label><input type="radio" name="profile" value="reader"><span>Item by item</span></label>
+      </div>
+    </fieldset>
+    <label class="field" for="agent">Who decides each step</label>
+    <select id="agent"><option value="rule">Rule-based agent</option></select>
+    <div class="launch"><button id="go" class="primary">Run test</button></div>
+  </form>
+
+  <div class="show">
+    <ol id="phases" class="phases" aria-label="Test progress">
+      <li data-p="mouse"><b>Mouse check</b><span></span></li>
+      <li data-p="attempts"><b>Agent attempts</b><span></span></li>
+      <li data-p="checks"><b>Code checks</b><span></span></li>
+      <li data-p="repair"><b>Repair test</b><span></span></li>
+      <li data-p="verdict"><b>Result</b><span></span></li>
+    </ol>
+    <section id="stage" class="stage" aria-label="What the agent hears">
+      <div class="stage-top"><p id="goal"></p><p id="where"></p></div>
+      <div id="picture" class="picture" hidden><img id="shot" alt=""><div id="spot"></div></div>
+      <div class="heard"><h1 id="heard">Can this task be finished without seeing the page?</h1><p id="sub">Choose a task, then run the test. You will hear what the agent hears.</p></div>
+      <div class="stage-foot">
+        <p id="key"></p>
+        <div class="controls">
+          <button type="button" id="reveal" aria-pressed="false" disabled>Reveal the page</button>
+          <button type="button" id="sound" aria-pressed="true">Sound on</button>
+          <button type="button" id="skip" hidden>Skip to result</button>
+          <button type="button" id="stop" hidden>Stop</button>
+        </div>
+      </div>
+    </section>
+    <div id="routes" class="routes"></div>
+    <section id="verdict" class="verdict" tabindex="-1" hidden></section>
+  </div>
+</section>
+
+<section id="view-benchmark" class="page" hidden>
+  <h1>Benchmark</h1>
+  <p class="intro">Thirteen pages with known answers, each tested in two ways. Some have a planted barrier, some are fixed, and three try to fool Blackout into blaming a page that isn't at fault.</p>
+  <div class="bar" data-live>
+    <label for="bench-agent">Who decides each step</label><select id="bench-agent"><option value="rule">Rule-based agent</option></select>
+    <label class="check"><input type="checkbox" id="bench-quick"><span>Short test, 5 pages</span></label>
+    <button id="bench-go" class="primary">Run benchmark</button><button id="bench-stop" hidden>Stop</button>
+  </div>
+  <div id="bench-sum" class="sum"></div>
+  <div id="bench-out"></div>
+</section>
+
+<section id="view-results" class="page" hidden>
+  <h1>Saved results</h1>
+  <div id="history"></div>
+</section>
+
+<section id="view-model" class="page narrow" hidden>
+  <h1>AI model</h1>
+  <p class="intro">The AI chooses the agent's next step from what it hears. It never sees the page and never decides the result.</p>
+  <div id="model-now"></div>
+  <form id="model-form">
+    <fieldset class="choices"><legend>Where the model runs</legend>
+      <label><input type="radio" name="provider" value="ollama" checked><span><b>On this computer, with Ollama</b>Free and works offline. Nothing leaves this computer.</span></label>
+      <label><input type="radio" name="provider" value="gemini"><span><b>Google Gemini</b>Needs an API key from Google AI Studio.</span></label>
+      <label><input type="radio" name="provider" value="other"><span><b>Another service</b>Any service with an OpenAI-compatible address.</span></label>
+    </fieldset>
+    <div data-for="ollama"><label class="field" for="m-ollama">Installed model</label><select id="m-ollama"></select><p id="ollama-help" class="help"></p></div>
+    <div data-for="gemini other"><label class="field" for="m-name">Model name</label><input id="m-name" autocomplete="off" spellcheck="false"></div>
+    <div data-for="other"><label class="field" for="m-url">Address</label><input id="m-url" type="url" placeholder="https://example.com/v1/chat/completions"></div>
+    <div data-for="gemini other"><label class="field" for="m-key">API key</label><input id="m-key" type="password" autocomplete="off"><p class="help">Kept in memory until you close Blackout. It is never saved to a file or included in results.</p></div>
+    <button class="primary" id="m-go">Connect and test</button>
+    <p id="m-msg" role="alert"></p>
+  </form>
+</section>
+</main>
+
+<dialog id="own-dialog" aria-labelledby="own-h">
+  <form id="own-form" method="dialog">
+    <h2 id="own-h">Test another page</h2>
+    <p>Use public pages only. Blackout blocks anything that would send data to the site, and stops at logins, CAPTCHAs and payment forms.</p>
+    <label class="field" for="o-url">Web address</label><input id="o-url" type="url" required placeholder="https://">
+    <label class="field" for="o-goal">Goal, in plain words</label><input id="o-goal" required maxlength="300" placeholder="Find the scholarships page">
+    <h3>Steps</h3>
+    <div id="o-steps"></div>
+    <button type="button" id="o-add">Add a step</button>
+    <label class="field" for="o-kind">The task is finished when</label>
+    <div class="two"><select id="o-kind"><option value="address">the web address contains</option><option value="text">the page shows the text</option></select><input id="o-value" required aria-label="Text to look for"></div>
+    <p id="o-msg" role="alert"></p>
+    <div class="end"><button type="button" id="o-cancel">Cancel</button><button class="primary" id="o-go">Run test</button></div>
+  </form>
+</dialog>
+<script src="app.js" defer></script>
+</body>
+</html>

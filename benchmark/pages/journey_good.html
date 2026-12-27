@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Asha Scholarship (demo)</title>
+<style>*{box-sizing:border-box}body{font:18px/1.5 system-ui,sans-serif;margin:0;color:#1d2733;background:#eef1f4}
+header{background:#17324d;color:#fff;padding:16px 48px;display:flex;justify-content:space-between;align-items:center}header b{font-size:22px}header span{color:#c7d3df;font-size:15px}
+main{max-width:680px;margin:28px auto;background:#fff;padding:28px 40px 36px;border:1px solid #d5dce3;border-radius:6px}h1{font-size:30px;margin:0 0 6px}h2{font-size:22px;margin:0 0 4px}
+label,.lab{display:block;margin-top:14px;font-weight:600}input{font:inherit;padding:9px 12px;width:100%;border:1px solid #7b8794;border-radius:4px;margin-top:4px}
+button,.btn{font:inherit;font-weight:600;display:inline-flex;align-items:center;min-height:46px;margin:20px 10px 0 0;padding:8px 22px;border:0;border-radius:4px;background:#0a6847;color:#fff;cursor:pointer}
+:focus-visible{outline:4px solid #f2a900;outline-offset:3px}a{color:#0b4f8a}[hidden]{display:none!important}#out{font-weight:600}</style>
+<header><b>Asha Scholarship</b><span>Fictional demo site</span></header>
+<main><h1>Apply for a scholarship</h1><p><a href="#help">Help</a> &nbsp; <a href="#contact">Contact</a></p><section id="p1"><h2>Your details</h2><label for="fn">Full name</label><input id="fn" autocomplete="off"><label for="rn">Roll number</label><input id="rn" autocomplete="off">
+<button id="next" onclick="document.getElementById('p1').hidden=true;document.getElementById('p2').hidden=false;document.getElementById('h2').focus()">Continue</button></section>
+<section id="p2" hidden><h2 id="h2" tabindex="-1">Review and send</h2><p>Check your details, then send your application.</p>
+<button id="back" onclick="document.getElementById('p2').hidden=true;document.getElementById('p1').hidden=false">Go back</button><button id="send" aria-label="Send application" onclick="window.sent=document.getElementById('fn').value+'|'+document.getElementById('rn').value;document.getElementById('out').textContent='Application number 4821'"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 8-16 8z" fill="#fff"/></svg></button><p id="out" role="status"></p></section></main></html>
