@@ -33,6 +33,7 @@ const HEAD = { unnamed_control: "A button with no name blocked this task", unlab
   silent_update: "The result appears, but it isn't announced" };
 const KIND = { unnamed_control: "No name", unlabelled_field: "No label", keyboard_unreachable: "Can't be reached", keyboard_trap: "Keyboard trap", silent_update: "Not announced" };
 const RESULT = { confirmed_barrier: "Barrier found", completed: "Finished", inconclusive: "Inconclusive", invalid_task: "Not a valid test" };
+const COUNT = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] || String(n);
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function heard(speech) {              // splits "Save, button. Announced: Saved"
   const [main, ...live] = speech.split(". Announced: ");
@@ -86,9 +87,9 @@ class Run {
   attempt(e) {
     if (!this.rows[e.row]) {
       const head = el("div", { className: "route-head" }), ol = el("ol", { className: "tiles" });
-      const n = e.row === "original" ? null : +e.row.slice(6), f = n == null ? null : this.findings?.[n];
+      const fixes = e.row === "original" ? [] : e.fixes || [+e.row.slice(6)], f = fixes.map(k => this.findings?.[k]).filter(Boolean);
       const result = el("p");
-      head.append(el("h2", {}, n == null ? "Original page" : "After one repair"), ...(f ? [el("p", {}, f.repair)] : []), result);
+      head.append(el("h2", {}, !fixes.length ? "Original page" : `After ${COUNT(fixes.length)} repair${fixes.length > 1 ? "s together" : ""}`), ...(f.length ? [el("p", {}, f.map(x => x.repair).join(" "))] : []), result);
       $("routes").append(el("section", { className: "route" }, head, ol));
       this.rows[e.row] = { ol, result, steps: [], ends: [], of: e.of };
     }
@@ -163,21 +164,23 @@ function finishUi() { $("skip").hidden = $("stop").hidden = true; $("go").disabl
 function codeBlock(code, before) {
   const pre = el("pre", { className: "code", tabIndex: 0 });
   // highlight only what the suggestion adds
+  if (before && code.endsWith(before) && code !== before) { pre.append(el("mark", {}, code.slice(0, -before.length).trimEnd()), "\n" + before); return pre; }
   if (before && code !== before) { let a = 0, b = 0; while (code[a] === before[a] && a < before.length) a++; while (code[code.length - 1 - b] === before[before.length - 1 - b] && b < before.length - a) b++;
     if (a + b >= before.length * .6) { pre.append(code.slice(0, a), el("mark", {}, code.slice(a, code.length - b)), code.slice(code.length - b)); return pre; } }
   pre.textContent = code; return pre;
 }
 function verdict(r, e) {
   phase("verdict"); note("verdict", RESULT[e.verdict]); $("where").textContent = ""; $("stage").classList.remove("alarm");
-  const v = $("verdict"), c = e.cause; v.className = `verdict ${e.verdict}`; v.hidden = false;
-  const h = c ? HEAD[c.kind] : { completed: "This task can be finished without seeing the page", inconclusive: "Inconclusive, so the page isn't blamed", invalid_task: "This can't be used as an accessibility test" }[e.verdict];
+  const v = $("verdict"), c = e.cause, all = e.causes?.length ? e.causes : c ? [c] : [], many = all.length > 1; v.className = `verdict ${e.verdict}`; v.hidden = false;
+  const h = many ? `${cap(COUNT(all.length))} problems together blocked this task` : c ? HEAD[c.kind] : { completed: "This task can be finished without seeing the page", inconclusive: "Inconclusive, so the page isn't blamed", invalid_task: "This can't be used as an accessibility test" }[e.verdict];
   v.replaceChildren(el("h2", {}, h), el("p", {}, e.why));
-  const f = c || null;
-  if (f) {
-    const left = el("div", {}, el("h3", {}, "What the code checks found"), el("p", {}, f.fact)), right = el("div", {}, el("h3", {}, "What to change"), el("p", {}, f.fix_note));
+  for (const [i, f] of all.entries()) {
+    const nth = many ? `Problem ${i + 1}: ` : "";
+    const left = el("div", {}, el("h3", {}, many ? `${nth}${KIND[f.kind].toLowerCase()}` : "What the code checks found"), el("p", {}, f.fact)), right = el("div", {}, el("h3", {}, "What to change"), el("p", {}, f.fix_note));
     if (f.html) left.append(codeBlock(f.html)); if (f.fix_code) right.append(codeBlock(f.fix_code, f.html));
     v.append(el("div", { className: "cols" }, left, right));
-  } else if (e.verdict === "completed") v.append(el("p", {}, "This covers one task and one way of moving. It doesn't mean the whole page is accessible."));
+  }
+  if (e.verdict === "completed") v.append(el("p", {}, "This covers one task and one way of moving. It doesn't mean the whole page is accessible."));
   const foot = el("div", { className: "foot" });
   if (!REC) {
     const s = el("select", { id: "human" }, ...[["not_checked", "Not checked yet"], ["confirmed_with_screen_reader", "Confirmed with a screen reader"], ["rejected", "Checked, and this result is wrong"]].map(([value, t]) => el("option", { value }, t)));
@@ -193,7 +196,7 @@ function verdict(r, e) {
   const m = e.record || {}, bits = [`Tested in Chromium in ${m.seconds} seconds.`, m.calls ? `The AI model made ${m.calls} decisions using ${m.tokens.toLocaleString("en-IN")} tokens.` : ""];
   v.append(el("p", { className: "meta" }, bits.filter(Boolean).join(" ") + " Announcements come from browser accessibility data. This isn't a real screen reader and doesn't recreate being blind."));
   const last = r.rows.repair0 || r.rows.original;
-  $("heard").textContent = c ? "One repair changed the result" : h; $("sub").textContent = last ? "Select any tile to go back to that step." : ""; $("key").textContent = "";
+  $("heard").textContent = c ? `${cap(COUNT(all.length))} repair${many ? "s" : ""} changed the result` : h; $("sub").textContent = last ? "Select any tile to go back to that step." : ""; $("key").textContent = "";
   say(`Result: ${h}. ${e.why}`); finishUi();
   if (!r.fast || r.skipped) v.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
 }
@@ -234,7 +237,7 @@ addEventListener("resize", () => revealed && picture());
 
 /* ---- task list ---- */
 function drawTasks() {
-  const groups = [["journey", "Full journey"], ["barrier", "One barrier at a time"], ["fool", "Try to fool Blackout"], ["custom", "Your page"]], box = $("tasks"); box.replaceChildren();
+  const groups = [["journey", "Full journey"], ["barrier", "One barrier at a time"], ["fool", "Try to fool Blackout"], ["several", "More than one barrier"], ["custom", "Your page"]], box = $("tasks"); box.replaceChildren();
   let first = true;
   for (const [g, name] of groups) {
     const list = setup.tasks.filter(t => t.group === g), bases = [...new Set(list.map(t => t.base))]; if (!bases.length) continue;

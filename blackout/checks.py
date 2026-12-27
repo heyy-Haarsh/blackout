@@ -12,16 +12,17 @@ AXE = Path(__file__).parent.parent / "vendor" / "axe.min.js"
 
 def control_run(pw_browser, task: Task) -> tuple[bool, str]:
     """Same task with a mouse and full page access. If this fails, the task proves nothing."""
-    b = None
+    b, at = None, 0
     try:
         b = Browser(pw_browser, task.url, external=task.external)
-        for s in task.steps:
+        for at, s in enumerate(task.steps, 1):
             if s.do == "activate":
                 b.page.click(s.selector, timeout=2000)
             elif s.do == "type":
                 b.page.fill(s.selector, s.value, timeout=2000)
             else:
                 b.page.get_by_text(s.label).first.wait_for(state="visible", timeout=2000)
+            b.guard()
         b.page.wait_for_timeout(60)
         ok = bool(b.page.evaluate(task.success_js))
         return ok, "Works with a mouse." if ok else "The task cannot be finished even with a mouse, so it says nothing about accessibility."
@@ -30,6 +31,8 @@ def control_run(pw_browser, task: Task) -> tuple[bool, str]:
     except Exception as e:
         if "net::" in str(e) or b is None:
             return False, "The page could not be opened."
+        if task.external:   # on someone's own page, a wrong selector is as likely as a broken page
+            return False, f"Step {at} (“{task.steps[at - 1].label}”) could not be done with a mouse. Check its place on the page, then try again."
         return False, "The task cannot be finished even with a mouse, so it says nothing about accessibility."
     finally:
         if b:
@@ -111,6 +114,7 @@ def inspect(pw_browser, task: Task) -> list[Finding]:
             else:
                 b.page.click(s.selector)
             b.page.wait_for_timeout(80)
+            b.guard()
             nxt = task.steps[i + 1] if i + 1 < len(task.steps) else None
             if nxt and nxt.do == "hear" and nxt.selector:
                 live = b.page.evaluate("window.__bo_live")
@@ -133,7 +137,7 @@ def axe_rules(pw_browser, task: Task) -> list[str]:
     """Independent second opinion on the first page state. Rule ids only."""
     b = Browser(pw_browser, task.url, external=task.external)
     try:
-        b.page.evaluate(AXE.read_text())
+        b.page.evaluate(AXE.read_text(encoding="utf-8"))
         return b.page.evaluate("axe.run().then(r => r.violations.map(v => v.id))")
     finally:
         b.close()

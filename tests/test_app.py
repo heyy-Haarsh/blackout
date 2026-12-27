@@ -30,8 +30,6 @@ def finish(c, jid):
         for line in r.iter_lines():
             if line.startswith('data: {"'):
                 out.append(json.loads(line[6:]))
-    while server.State.busy.locked():
-        time.sleep(.02)
     return out
 
 
@@ -51,6 +49,17 @@ def test_full_journey_finds_the_barrier_and_saves_evidence(api):
     assert api.get("/api/runs").json()[0]["id"] == rid
     assert api.post(f"/api/runs/{rid}/human", json={"status": "rejected"}).json() == {"human": "rejected"}
     assert api.get(f"/api/runs/{rid}/evidence").json()["case"]["human_check"] == "rejected"
+
+
+@pytest.mark.parametrize("profile", ["keyboard", "reader"])
+def test_two_barriers_are_reported_together_when_no_single_repair_is_enough(api, profile):
+    rid, ev = run(api, task="two_bad", profile=profile)
+    assert [c["kind"] for c in ev[-1]["causes"]] == ["unlabelled_field", "unnamed_control"]
+    ends = [(e["row"], e["status"]) for e in ev if e["type"] == "attempt_end"]
+    assert {s for r, s in ends if r != "set0"} == {"stuck"} and [s for r, s in ends if r == "set0"] == ["completed"] * 3
+    shot = next(e["shot"] for e in ev if e["type"] == "step" and e["row"] == "set0" and e["shot"])
+    assert api.get(f"/api/runs/{rid}/shots/{shot}").status_code == 200
+    assert run(api, task="two_good", profile=profile)[1][-1]["verdict"] == "completed"
 
 
 @pytest.mark.parametrize("profile", ["keyboard", "reader"])
@@ -105,6 +114,7 @@ class Outside(BaseHTTPRequestHandler):
     posts: list = []
     HTML = {"/": "<title>Home</title><a id=a href='/found'>Scholarships</a>", "/found": "<title>Scholarships</title><h1>Scholarships</h1>",
             "/login": "<input type=password><a id=a href='/found'>Scholarships</a>",
+            "/step": "<title>Home</title><a id=a href='/login'>Scholarships</a>",
             "/form": "<form method=post action='/sent'><button id=a>Scholarships</button></form>"}
 
     def do_GET(self):
@@ -128,6 +138,8 @@ def test_real_sites_are_read_only_and_logins_stop_the_test(api):
     assert custom("/")["verdict"] == "completed"
     login = custom("/login")
     assert login["verdict"] == "invalid_task" and "login" in login["why"]
+    later = custom("/step")   # a login that only appears after the first step
+    assert later["verdict"] == "invalid_task" and "login" in later["why"]
     assert custom("/form")["verdict"] == "invalid_task" and Outside.posts == []
     srv.shutdown()
 

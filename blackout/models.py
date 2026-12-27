@@ -110,6 +110,7 @@ class CaseResult(BaseModel):
     verdict: Verdict
     why: str
     cause: Optional[Finding] = None
+    causes: list[Finding] = Field(default_factory=list)   # more than one only when every one of them is needed
     findings: list[Finding] = Field(default_factory=list)
     control_ok: bool
     runs: list[RunResult] = Field(default_factory=list)

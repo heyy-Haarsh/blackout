@@ -95,12 +95,20 @@ JOK = "window.sent==='Asha Patil|MH-1042'"
 for sid, attr, exp in (("journey_bad", "", bar("unnamed_control")), ("journey_good", ' aria-label="Send application"', OK)):
     DEMO.append(Scenario(sid, "Apply for a scholarship", FLOW % f'<button id="send"{attr} onclick="{DONE}">{ICON}</button>', JG, JS, JOK, exp, exp, demo=True))
 
+# Two barriers on one path: no single repair is enough, so Blackout must find the pair.
+T2 = [Step(do="type", label="Roll number", value="MH-1042", selector="#roll"), act("Send application", "#send")]
+for sid, field, attr, exp in (("two_bad", '<div class="lab">Roll number</div><input id="roll">', "", bar("unlabelled_field")),
+                              ("two_good", '<label for="roll">Roll number</label><input id="roll">', ' aria-label="Send application"', OK)):
+    DEMO.append(Scenario(sid, "Your details", f"""{field}<button id="send"{attr} onclick="window.roll=document.getElementById('roll').value">{ICON}</button>""",
+                         "Enter roll number MH-1042 and send the application", T2, ok2, exp, exp, demo=True))
+
 NAMES = {"journey": ("Apply for a scholarship", "A two-page form with an icon-only send button"),
          "name": ("Send button with no name", "The button only has an icon"),
          "label": ("Field with no label", "The label is visible but not connected"),
          "reach": ("Button the keyboard can't reach", "It only looks like a button"),
          "trap": ("Keyboard trap", "Focus can't leave the notice"),
          "live": ("Silent confirmation", "The result appears without being announced"),
+         "two": ("Two barriers on one form", "Fixing only one isn't enough"),
          "neg_broken_for_all": ("Button that is broken for everyone", "Not an accessibility problem"),
          "neg_agent_confused": ("Button with unexpected wording", "Works, but may confuse the agent"),
          "neg_problem_off_path": ("Problem that isn't in the way", "An unrelated button has no name")}
