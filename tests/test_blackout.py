@@ -127,3 +127,18 @@ def test_repeating_agent_is_stopped_early(env):
     t = BY["name_good"].task(env[1])
     r = run_once(env[0], t, Profile.KEYBOARD, Stubborn(t, Profile.KEYBOARD))
     assert r.status == "stuck" and len(r.records) <= 5
+
+
+def test_only_the_repairs_that_matter_are_reported(env, monkeypatch):
+    """Three suspects, two needed: the harmless one must not be blamed."""
+    from benchmark.scenarios import ALL
+    from blackout import checks
+    from blackout.models import Finding
+    real = checks.inspect
+
+    def with_harmless(br, task):
+        return [Finding(kind="silent_update", step=1, fact="", repair=""), *real(br, task)]
+    monkeypatch.setattr(checks, "inspect", with_harmless)
+    monkeypatch.setattr(checks, "repair_js", lambda t, f, orig=checks.repair_js: "0" if f.kind == "silent_update" else orig(t, f))
+    c = evaluate(env[0], ALL["two_bad"].task(env[1]), Profile.KEYBOARD, repeats=1)
+    assert c.verdict == Verdict.CONFIRMED_BARRIER and [f.kind for f in c.causes] == ["unlabelled_field", "unnamed_control"]

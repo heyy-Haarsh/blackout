@@ -55,12 +55,14 @@ class Browser:
     def __init__(self, pw_browser, url: str, repairs: list[str] | None = None, settle_ms: int = 60,
                  external: bool = False):
         self.external = external
-        self.ctx = pw_browser.new_context(viewport={"width": 1000, "height": 700})
+        # Service workers are blocked on real websites, because they could send data without passing the filter below.
+        self.ctx = pw_browser.new_context(viewport={"width": 1000, "height": 700}, service_workers="block" if external else "allow")
         self.page = self.ctx.new_page()
         self.page.set_default_timeout(4000)
         self.settle_ms = settle_ms
         self.page.add_init_script(LIVE_JS)
-        if external:   # never send data to a real website
+        if external:   # no form posts, saves or live connections to a real website
+            self.ctx.route_web_socket("**/*", lambda ws: ws.close())
             self.ctx.route("**/*", lambda r: r.continue_() if r.request.method in ("GET", "HEAD", "OPTIONS") else r.abort())
         self.page.goto(url, wait_until="load", timeout=30000 if external else 20000)
         self.guard()

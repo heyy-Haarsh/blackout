@@ -90,7 +90,7 @@ async def local_only(req: Request, call_next):
 
 def task_info(s) -> dict:
     base = s.id.rsplit("_", 1)[0] if s.id.endswith(("_bad", "_good")) else s.id
-    return {"id": s.id, "group": "journey" if s.demo else "fool" if s.id.startswith("neg_") else "barrier", "base": base,
+    return {"id": s.id, "group": "several" if s.id.startswith("two_") else "journey" if s.demo else "fool" if s.id.startswith("neg_") else "barrier", "base": base,
             "fixed": s.id.endswith("_good"), "name": s.name, "about": s.about, "goal": s.goal}
 
 
@@ -225,8 +225,8 @@ def start(kind: str, work) -> Job:
                 else f"The test could not run ({type(e).__name__})."
             job.emit({"type": "error", "detail": msg})
         finally:
+            State.busy.release()   # first, so the next test can start as soon as this one says it has ended
             job.finish()
-            State.busy.release()
     threading.Thread(target=go, daemon=True).start()
     return job
 
@@ -247,7 +247,8 @@ def new_run(r: RunIn):
                "case": case.model_dump(mode="json")}
         rec["case"]["environment"]["agent"] = make.__name__ if r.agent == "ai" else "Rule-based agent"
         job.emit({"type": "verdict", "record": {k: v for k, v in rec.items() if k != "case"}, "verdict": case.verdict.value, "why": case.why,
-                  "cause": case.cause.model_dump() if case.cause else None, "human": case.human_check})
+                  "cause": case.cause.model_dump() if case.cause else None,
+                  "causes": [f.model_dump() for f in case.causes], "human": case.human_check})
         d.mkdir(parents=True, exist_ok=True)
         (d / "run.json").write_text(json.dumps({**rec, "events": job.events}, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"id": start("run", work).id}
@@ -357,7 +358,7 @@ def one(rid: str):
 
 @app.get("/api/runs/{rid}/shots/{row}/{name}")
 def shot(rid: str, row: str, name: str):
-    if not re.match(r"^(original|repair\d)$", row) or not re.match(r"^\d{2,3}\.jpg$", name):
+    if not re.match(r"^(original|(repair|set)\d{1,2})$", row) or not re.match(r"^\d{2,3}\.jpg$", name):
         raise HTTPException(404)
     f = DATA / rid / "shots" / row / name
     if not ID.match(rid) or not f.exists():

@@ -180,5 +180,5 @@ dialog h2{font-size:28px;line-height:1.2}dialog h3{margin-top:20px;font-size:18p
  .cols,.two{grid-template-columns:1fr}.ostep{grid-template-columns:1fr}.stage-top{flex-direction:column;gap:2px}.top{padding:0 20px;gap:12px;position:static}.top nav a{padding:0 10px;min-height:48px}
  .tiles li,.tiles svg{width:80px}
 }
-@media (prefers-reduced-motion:no-preference){.tiles li{animation:lay .18s ease-out}@keyframes lay{from{transform:translateX(-10px);opacity:0}}}
+@media (prefers-reduced-motion:no-preference){.tiles li{animation:lay .18s ease-out}@keyframes lay{from{transform:translateX(-10px)}}}
 @media (forced-colors:active){.tile{fill:Canvas;stroke:CanvasText}.groove{fill:CanvasText}}
