@@ -79,6 +79,10 @@ Thirteen demo pages with known answers, each tested in two ways of moving, with 
 | False barrier reports | 0 of 19 |
 | Automated software tests passed | 31 of 31 |
 
+![Benchmark screen in the app: 26 of 26 tests gave the expected answer](docs/benchmark.png)
+
+The tests and the benchmark run automatically on Windows and Linux after every change.
+
 The pages were made alongside the tool, and the agent was corrected after an earlier run matched 24 of 26. So this
 checks that the method works. **It isn't accuracy on real websites.** The scholarship form and the two-barrier form are
 extra demo tasks, and aren't counted here.
