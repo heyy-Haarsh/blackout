@@ -14,8 +14,10 @@ Made for **OpenVerse '26** by **Systematic Chaos** (Harshad Chavan, Pune Institu
 
 | | |
 |---|---|
+| **Try the live demo** | [heyy-haarsh.github.io/blackout](https://heyy-haarsh.github.io/blackout/). It replays real recorded tests in your browser. |
+| **Watch the video** | [Demo video, 91 seconds, with captions](https://heyy-haarsh.github.io/blackout/demo-video.mp4) |
 | **Read the report** | [PDF](Blackout-Round-2-Report.pdf) or [Word](Blackout-Round-2-Report.docx) |
-| **Watch it, no setup** | Download [`demo/blackout-demo.html`](demo/blackout-demo.html) and open it in a browser. It replays real recorded tests and works offline. |
+| **Use the demo offline** | Download [`demo/blackout-demo.html`](demo/blackout-demo.html) and open it in a browser. |
 | **Run it** | [Two steps on Windows](#start) |
 
 ## Contents
